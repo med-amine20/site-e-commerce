@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Créer un compte</title>
+<link rel="stylesheet" href="style.css">
+<style>
+body { font-family: Arial, sans-serif; background: #f5f5f5; display: flex; justify-content: center; align-items: center; height: 100vh; }
+.container { background: white; padding: 2rem; border-radius: 0.5rem; box-shadow: 0 2px 8px rgba(0,0,0,0.2); width: 100%; max-width: 400px; }
+h2 { text-align: center; margin-bottom: 1.5rem; }
+input { width: 100%; padding: 0.6rem; margin: 0.5rem 0; border-radius: 0.3rem; border: 1px solid #ccc; }
+button { width: 100%; padding: 0.6rem; margin-top: 1rem; border: none; border-radius: 0.3rem; background: #7B68EE; color: white; font-weight: bold; cursor: pointer; }
+button:hover { background: #5A4DB2; }
+.error { color: red; font-size: 0.9rem; margin-top: 0.5rem; }
+.success { color: green; font-size: 0.9rem; margin-top: 0.5rem; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h2>Créer un compte</h2>
+  <form id="signup-form">
+    <input type="text" id="username" placeholder="Nom d'utilisateur" required>
+    <input type="email" id="email" placeholder="Email" required>
+    <input type="password" id="password" placeholder="Mot de passe (min 6 caractères)" required>
+    <button type="submit">S'inscrire</button>
+    <div id="message"></div>
+  </form>
+</div>
+
+<script>
+const form = document.getElementById("signup-form");
+const messageDiv = document.getElementById("message");
+
+form.addEventListener("submit", function(e){
+  e.preventDefault();
+  
+  const username = document.getElementById("username").value.trim();
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value.trim();
+  
+  // Validation simple
+  if(password.length < 6){
+    messageDiv.textContent = "Le mot de passe doit contenir au moins 6 caractères.";
+    messageDiv.className = "error";
+    return;
+  }
+
+  const users = JSON.parse(localStorage.getItem("users") || "[]");
+  
+  // Vérifier si email déjà utilisé
+  if(users.some(u => u.email === email)){
+    messageDiv.textContent = "Cet email est déjà utilisé.";
+    messageDiv.className = "error";
+    return;
+  }
+  
+  // Ajouter l'utilisateur
+  users.push({username, email, password});
+  localStorage.setItem("users", JSON.stringify(users));
+  
+  messageDiv.textContent = "Compte créé avec succès ! Vous allez être redirigé...";
+  messageDiv.className = "success";
+
+  setTimeout(() => {
+    window.location.href = "login.html";
+  }, 1500);
+});
+</script>
+</body>
+</html>

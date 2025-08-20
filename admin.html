@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Admin - Zieneb</title>
+<style>
+body { font-family:'Segoe UI', sans-serif; background:#f4f2f7; color:#333; padding:1rem; min-height:100vh;}
+.container { max-width:1200px; margin:auto; background:white; padding:2rem; border-radius:0.8rem; box-shadow:0 4px 15px rgba(0,0,0,0.2); margin-bottom:2rem;}
+h2,h3{text-align:center;color:#6B5B95;margin-bottom:1rem;}
+#product-form {display:grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap:1rem; margin-bottom:2rem;}
+#product-form input, #product-form select, #product-form button {padding:0.7rem; border-radius:0.3rem; border:1px solid #ccc; font-size:0.95rem;}
+#product-form button {border:none; background:#6B5B95; color:white; font-weight:bold; cursor:pointer; transition:0.3s;}
+#product-form button:hover { background:#5A4DB2; transform:scale(1.03);}
+.dropzone { border: 2px dashed #6B5B95; border-radius:0.5rem; padding:1rem; text-align:center; cursor:pointer; color:#6B5B95; margin-bottom:1rem; }
+.dropzone.dragover { background:#e0dbf5; }
+table {width:100%; border-collapse:collapse; margin-top:1rem; box-shadow:0 4px 10px rgba(0,0,0,0.1); border-radius:0.5rem; overflow:hidden;}
+th,td{padding:0.7rem 0.5rem; text-align:center;}
+th{background:#6B5B95; color:white; font-weight:600;}
+tbody tr:nth-child(even){ background:#f9f9f9;}
+tbody tr:hover{ background:#FFF3CD;}
+button.edit {background:#6B5B95; color:white; border:none; padding:0.4rem 0.8rem; border-radius:0.3rem; cursor:pointer;}
+button.edit:hover {background:#5A4DB2;}
+button.delete {background:#FF6B6B; color:white; border:none; padding:0.4rem 0.8rem; border-radius:0.3rem; cursor:pointer;}
+button.delete:hover {background:#E5533D;}
+.notification {background:#FFD93D; color:#333; padding:0.5rem 1rem; margin:1rem 0; border-radius:0.3rem; font-weight:bold; text-align:center; display:none; opacity:0; transition:opacity 0.5s;}
+.notification.show {display:block; opacity:1;}
+@media(max-width:768px){ #product-form{grid-template-columns:1fr;} }
+
+/* Correction pour affichage images multiples */
+.images-container { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.3rem; }
+.images-container img { width: 60px; height: 60px; object-fit: cover; border-radius:0.3rem; }
+.preview { margin-top:0.5rem; display:flex; flex-wrap:wrap; gap:0.3rem; }
+.preview img{width:60px; height:60px; object-fit:cover; border-radius:0.3rem;}
+</style>
+</head>
+<body>
+
+<header>
+  <nav style="display:flex; justify-content:space-between; align-items:center; padding:1rem 2rem; background:#7B68EE; color:white; flex-wrap:wrap;">
+    <h1 style="margin:0; font-size:1.8rem;">Zieneb - Admin</h1>
+    <ul style="list-style:none; display:flex; gap:1rem; margin:0; padding:0; flex-wrap:wrap;">
+      <li><a href="index.html" style="color:white; text-decoration:none;">Accueil</a></li>
+      <li><a href="contact.html" style="color:white; text-decoration:none;">Contact</a></li>
+    </ul>
+    <button id="logout-btn" style="margin-left:1rem; padding:0.5rem 1rem; background:#FFD700; color:black; border:none; border-radius:0.5rem; cursor:pointer;">Déconnexion</button>
+  </nav>
+</header>
+
+<div class="container">
+  <h2>Dashboard Admin</h2>
+  <div id="notification" class="notification"></div>
+
+  <!-- Gestion Produits -->
+  <h3>Ajouter un produit</h3>
+  <form id="product-form">
+    <input type="text" id="name" placeholder="Nom du produit" required>
+    <input type="number" id="price" placeholder="Prix (TND)" min="0" step="0.01" required>
+    <input type="number" id="promo" placeholder="Prix promo (TND)" min="0" step="0.01">
+    <input type="number" id="stock" placeholder="Stock" min="0" required>
+    <select id="category" required>
+      <option value="">Catégorie</option>
+      <option value="sucré">sucré</option>
+      <option value="sale">Salé</option>
+      <option value="delice">Délices</option>
+    </select>
+    <div class="dropzone" id="dropzone">Glissez/déposez les images ici ou cliquez</div>
+    <div class="preview" id="preview"></div>
+    <button type="submit">Ajouter</button>
+  </form>
+
+  <h3>Liste des produits</h3>
+  <table id="product-table">
+    <thead>
+      <tr><th>ID</th><th>Nom</th><th>Prix</th><th>Promo</th><th>Stock</th><th>Catégorie</th><th>Images</th><th>Actions</th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<div class="container">
+  <!-- Gestion Commandes -->
+  <h3>Gestion des commandes</h3>
+  <table id="orders-table">
+    <thead>
+      <tr><th>ID</th><th>Client</th><th>Produit</th><th>Quantité</th><th>Total</th><th>Adresse</th><th>Téléphone</th><th>Statut</th><th>Actions</th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<script>
+if(!localStorage.getItem("currentAdmin")){
+  alert("Veuillez vous connecter en tant qu'admin !");
+  window.location.href="login-admin.html";
+}
+
+const dropzone = document.getElementById("dropzone");
+const preview = document.getElementById("preview");
+let imagesFiles = [];
+
+dropzone.addEventListener("click", ()=>{ 
+  const fileInput = document.createElement("input");
+  fileInput.type = "file";
+  fileInput.multiple = true;
+  fileInput.accept = "image/*";
+  fileInput.onchange = e=>handleFiles(e.target.files);
+  fileInput.click();
+});
+
+dropzone.addEventListener("dragover", e=>{ e.preventDefault(); dropzone.classList.add("dragover"); });
+dropzone.addEventListener("dragleave", ()=> dropzone.classList.remove("dragover"));
+dropzone.addEventListener("drop", e=>{ 
+  e.preventDefault();
+  handleFiles(e.dataTransfer.files);
+  dropzone.classList.remove("dragover");
+});
+
+function handleFiles(files){
+  imagesFiles = Array.from(files);
+  preview.innerHTML="";
+  imagesFiles.forEach(file=>{
+    const reader = new FileReader();
+    reader.onload = e=>{
+      const img=document.createElement("img");
+      img.src=e.target.result;
+      preview.appendChild(img);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function notify(msg){
+  const notif=document.getElementById("notification");
+  notif.textContent=msg;
+  notif.classList.add("show");
+  setTimeout(()=>notif.classList.remove("show"),2000);
+}
+
+// Ajouter produit
+document.getElementById("product-form").addEventListener("submit", e=>{
+  e.preventDefault();
+  const name = document.getElementById("name").value.trim();
+  const price = parseFloat(document.getElementById("price").value);
+  const promo = parseFloat(document.getElementById("promo").value) || 0;
+  const stock = parseInt(document.getElementById("stock").value) || 0;
+  const category = document.getElementById("category").value;
+  if(!name || price<=0 || !category || imagesFiles.length===0){ 
+    alert("Remplissez tous les champs et ajoutez au moins une image !"); 
+    return; 
+  }
+  
+  const readers = imagesFiles.map(file=>{
+    return new Promise(resolve=>{
+      const reader = new FileReader();
+      reader.onload = e=>resolve(e.target.result);
+      reader.readAsDataURL(file);
+    });
+  });
+
+  Promise.all(readers).then(imagesData=>{
+    const products = JSON.parse(localStorage.getItem("products")||"[]");
+    products.push({id:Date.now(), name, price, promo, stock, category, images:imagesData});
+    localStorage.setItem("products", JSON.stringify(products));
+    e.target.reset(); imagesFiles=[]; preview.innerHTML="";
+    displayProducts();
+    notify("✅ Produit ajouté avec succès !");
+  });
+});
+
+function displayProducts(){
+  const products = JSON.parse(localStorage.getItem("products")||"[]");
+  const tbody = document.querySelector("#product-table tbody");
+  tbody.innerHTML="";
+  products.forEach(p=>{
+    const tr = document.createElement("tr");
+    const imagesHtml = `<div class="images-container">` + (p.images||[]).map(img=>`<img src="${img}">`).join("") + `</div>`;
+    tr.innerHTML = `<td>${p.id}</td>
+      <td>${p.name}</td>
+      <td>${p.price.toFixed(2)} TND</td>
+      <td>${p.promo>0?p.promo.toFixed(2)+' TND':'-'}</td>
+      <td>${p.stock}</td>
+      <td>${p.category}</td>
+      <td>${imagesHtml}</td>
+      <td>
+        <button class="edit" onclick="editProduct(${p.id})">Modifier</button>
+        <button class="delete" onclick="deleteProduct(${p.id})">Supprimer</button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function deleteProduct(id){
+  if(confirm("Supprimer ce produit ?")){
+    let products = JSON.parse(localStorage.getItem("products")||"[]");
+    products = products.filter(p=>p.id!==id);
+    localStorage.setItem("products", JSON.stringify(products));
+    displayProducts();
+    notify("❌ Produit supprimé !");
+  }
+}
+
+function editProduct(id){
+  const products = JSON.parse(localStorage.getItem("products")||"[]");
+  const p = products.find(p=>p.id===id);
+  const name = prompt("Nom:", p.name);
+  const price = parseFloat(prompt("Prix:", p.price));
+  const promo = parseFloat(prompt("Prix promo:", p.promo||0));
+  const stock = parseInt(prompt("Stock:", p.stock));
+  const category = prompt("Catégorie:", p.category);
+  if(name && !isNaN(price) && category){
+    p.name=name; p.price=price; p.promo=!isNaN(promo)?promo:0; p.stock=!isNaN(stock)?stock:0; p.category=category;
+    localStorage.setItem("products", JSON.stringify(products));
+    displayProducts();
+    notify("✏️ Produit modifié !");
+  }
+}
+
+function displayOrders(){
+  const orders = JSON.parse(localStorage.getItem("orders") || "[]");
+  const tbody = document.querySelector("#orders-table tbody");
+  tbody.innerHTML = "";
+  orders.forEach((order,index)=>{
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>#${order.id}</td>
+      <td>${order.client}</td>
+      <td>${order.product}</td>
+      <td>${order.quantity}</td>
+      <td>${order.total.toFixed(2)} TND</td>
+      <td>${order.address||"Non renseignée"}</td>
+      <td>${order.phone||"Non renseigné"}</td>
+      <td>
+        <select class="status-select">
+          <option value="En attente" ${order.status==="En attente"?"selected":""}>En attente</option>
+          <option value="En cours" ${order.status==="En cours"?"selected":""}>En cours</option>
+          <option value="Expédiée" ${order.status==="Expédiée"?"selected":""}>Expédiée</option>
+          <option value="Livrée" ${order.status==="Livrée"?"selected":""}>Livrée</option>
+        </select>
+      </td>
+      <td>
+        <button class="edit" onclick="updateOrder(${index})">Mettre à jour</button>
+        <button class="delete" onclick="deleteOrder(${index})">Supprimer</button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+function updateOrder(i){
+  const orders = JSON.parse(localStorage.getItem("orders") || "[]");
+  const statut = document.querySelectorAll(".status-select")[i].value;
+  orders[i].status = statut;
+  localStorage.setItem("orders", JSON.stringify(orders));
+  notify(`📦 Commande #${orders[i].id} mise à jour en : ${statut}`);
+  displayOrders();
+}
+function deleteOrder(i){
+  let orders = JSON.parse(localStorage.getItem("orders") || "[]");
+  if(confirm("Supprimer cette commande ?")){
+    orders.splice(i,1);
+    localStorage.setItem("orders", JSON.stringify(orders));
+    displayOrders();
+    notify("🗑️ Commande supprimée !");
+  }
+}
+
+document.getElementById("logout-btn").addEventListener("click", ()=>{
+  localStorage.removeItem("currentAdmin");
+  alert("Déconnexion réussie !");
+  window.location.href="login-admin.html";
+});
+
+displayProducts();
+displayOrders();
+</script>
+</body>
+</html>

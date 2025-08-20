@@ -1,0 +1,5 @@
+[
+  {"id":1,"name":"Cake au chocolat","category":"cake","price":2.5,"stock":10,"image":"cake.jpg"},
+  {"id":2,"name":"Croissant beurre","category":"croissant","price":1.2,"stock":15,"image":"croissant.jpg"},
+  {"id":3,"name":"Barquette fruits","category":"barquette","price":3.0,"stock":8,"image":"barquette.jpg"}
+]

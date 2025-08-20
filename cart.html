@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panier - Zieneb</title>
+<link rel="stylesheet" href="style.css">
+<style>
+body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #fff8f0; margin:0; padding:0; }
+header { background:#FF6F61; color:white; padding:1rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; }
+header h1 { margin:0; font-size:1.5rem; }
+.nav-links { list-style:none; display:flex; gap:1rem; flex-wrap:wrap; margin:0; padding:0; }
+.nav-links a { color:white; text-decoration:none; font-weight:bold; }
+#logout-btn { padding:0.3rem 0.8rem; border:none; border-radius:0.3rem; background:#FF8A75; color:white; cursor:pointer; font-weight:bold; display:none; }
+#logout-btn:hover { background:#FF3B2E; }
+
+.container { max-width: 900px; margin: 2rem auto; padding: 1.5rem; background: #fff; border-radius: 0.5rem; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+h2 { text-align: center; margin-bottom: 1rem; color:#FF6F61; }
+
+table { width: 100%; border-collapse: collapse; margin-bottom:1rem; }
+th, td { border: 1px solid #ccc; padding: 0.5rem; text-align: center; }
+th { background: #FFE6E1; }
+img { width: 70px; height: 70px; object-fit: cover; border-radius:0.3rem; }
+input[type=number] { width: 60px; padding:0.2rem; text-align:center; border-radius:0.3rem; border:1px solid #ccc; }
+button { padding: 0.4rem 0.8rem; margin:0.2rem; border:none; border-radius:0.3rem; cursor:pointer; }
+button.delete { background:#FF6347; color:white; }
+button.checkout { background:#28A745; color:white; float:right; margin-top:1rem; padding:0.7rem 1.2rem; font-weight:bold; font-size:1rem; }
+button.delete:hover { background:#E5533D; }
+button.checkout:hover { background:#218838; }
+.total { text-align:right; margin-top:1rem; font-weight:bold; font-size:1.2rem; }
+.stock { font-size:0.9rem; color:#555; margin-top:0.3rem; }
+.out-of-stock { color:#FF3B2E; font-weight:bold; }
+
+@media(max-width:600px){
+  .nav-links { flex-direction: column; gap:0.5rem; }
+  table { font-size:0.9rem; }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Zieneb</h1>
+  <ul class="nav-links" id="nav-links">
+    <li><a href="index.html">Accueil</a></li>
+    <li><a href="login.html">Connexion</a></li>
+    <li><a href="signup.html">Inscription</a></li>
+    <li><a href="cart.html">Panier (<span id="cart-count">0</span>)</a></li>
+  </ul>
+  <button id="logout-btn">Déconnexion</button>
+</header>
+
+<div class="container">
+  <h2>Mon Panier</h2>
+  <table id="cart-table">
+    <thead>
+      <tr>
+        <th>Produit</th>
+        <th>Prix</th>
+        <th>Quantité</th>
+        <th>Total</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <!-- Produits ajoutés au panier -->
+    </tbody>
+  </table>
+  <div class="total" id="cart-total">Total : 0 TND</div>
+  <button class="checkout" onclick="checkout()">Passer à la caisse</button>
+</div>
+
+<script>
+// Gestion utilisateur/admin
+const navLinks = document.getElementById("nav-links");
+const logoutBtn = document.getElementById("logout-btn");
+const currentUser = JSON.parse(localStorage.getItem("currentUser"));
+const currentAdmin = JSON.parse(localStorage.getItem("currentAdmin"));
+
+if(currentUser || currentAdmin){
+  navLinks.querySelectorAll('a[href="login.html"], a[href="signup.html"]').forEach(a=>a.style.display='none');
+  const li = document.createElement('li');
+  li.style.color='white';
+  li.textContent = currentAdmin ? `Admin: ${currentAdmin.username}` : `Utilisateur: ${currentUser.username}`;
+  navLinks.appendChild(li);
+  logoutBtn.style.display='inline-block';
+}
+
+logoutBtn.addEventListener('click', ()=>{
+  localStorage.removeItem("currentUser");
+  localStorage.removeItem("currentAdmin");
+  window.location.href = "index.html";
+});
+
+// Gestion panier
+let cart = JSON.parse(localStorage.getItem("cart")) || [];
+const cartTable = document.querySelector("#cart-table tbody");
+const cartTotal = document.getElementById("cart-total");
+const cartCount = document.getElementById("cart-count");
+
+function displayCart() {
+  cartTable.innerHTML = "";
+  let total = 0;
+  cart.forEach(item => {
+    const row = document.createElement("tr");
+    const price = item.promo && item.promo>0 ? item.promo : item.price;
+    const itemTotal = price * item.quantity;
+    total += itemTotal;
+    const stockText = item.stock - item.quantity <=0 ? '<span class="out-of-stock">Rupture!</span>' : `<span class="stock">Stock: ${item.stock - item.quantity}</span>`;
+    row.innerHTML = `
+      <td>${item.name}<br><img src="${item.image}" alt="${item.name}">${stockText}</td>
+      <td>${item.promo>0 ? `<s>${item.price.toFixed(2)} TND</s> ${item.promo.toFixed(2)} TND` : item.price.toFixed(2) + ' TND'}</td>
+      <td><input type="number" min="1" value="${item.quantity}" onchange="updateQuantity(${item.id}, this.value)"></td>
+      <td>${itemTotal.toFixed(2)} TND</td>
+      <td><button class="delete" onclick="removeFromCart(${item.id})">Supprimer</button></td>
+    `;
+    cartTable.appendChild(row);
+  });
+  cartTotal.textContent = `Total : ${total.toFixed(2)} TND`;
+  updateCartCount();
+}
+
+function removeFromCart(id){
+  cart = cart.filter(item => item.id !== id);
+  localStorage.setItem("cart", JSON.stringify(cart));
+  displayCart();
+}
+
+function updateQuantity(id, qty){
+  const item = cart.find(p=>p.id===id);
+  item.quantity = parseInt(qty) || 1;
+  if(item.quantity > item.stock) item.quantity = item.stock;
+  localStorage.setItem("cart", JSON.stringify(cart));
+  displayCart();
+}
+
+function updateCartCount(){
+  const totalQty = cart.reduce((sum,item)=>sum+item.quantity,0);
+  cartCount.textContent = totalQty;
+}
+
+function checkout(){
+  if(cart.length === 0){
+    alert("Votre panier est vide !");
+    return;
+  }
+  window.location.href = "checkout.html";
+}
+
+// Initialisation
+displayCart();
+</script>
+
+</body>
+</html>

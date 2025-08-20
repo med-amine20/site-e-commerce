@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Checkout - Zieneb</title>
+<style>
+/* ... ton CSS identique ... */
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Zieneb</h1>
+  <ul class="nav-links">
+    <li><a href="index.html">Accueil</a></li>
+    <li><a href="cart.html">Panier</a></li>
+    <li><a href="login.html">Connexion</a></li>
+  </ul>
+</header>
+
+<div class="container">
+  <h2>Validation de la commande</h2>
+
+  <table id="checkout-table">
+    <thead>
+      <tr>
+        <th>Produit</th>
+        <th>Prix</th>
+        <th>Quantité</th>
+        <th>Total</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <div class="total" id="checkout-total">Total : 0 TND</div>
+
+  <h3>Informations client</h3>
+  <!-- IMPORTANT : formulaire Netlify -->
+  <form id="checkout-form" name="commande" method="POST" data-netlify="true">
+    <input type="text" name="client" id="name" placeholder="Nom complet" required>
+    <input type="email" name="email" id="email" placeholder="Email" required>
+    <input type="tel" name="phone" id="phone" placeholder="Numéro de téléphone" required>
+    <textarea name="address" id="address" placeholder="Adresse de livraison" rows="3" required></textarea>
+    
+    <!-- champ caché pour envoyer les détails du panier -->
+    <input type="hidden" name="cart" id="cart-input">
+    <input type="hidden" name="total" id="total-input">
+
+    <button type="submit">Valider la commande</button>
+  </form>
+</div>
+
+<script>
+// Récupérer le panier
+let cart = JSON.parse(localStorage.getItem("cart")) || [];
+const checkoutTable = document.querySelector("#checkout-table tbody");
+const checkoutTotal = document.getElementById("checkout-total");
+const checkoutForm = document.getElementById("checkout-form");
+
+// Afficher le panier
+function displayCheckout() {
+  checkoutTable.innerHTML = "";
+  let total = 0;
+  cart.forEach(item => {
+    const price = item.promo && item.promo>0 ? item.promo : item.price;
+    const itemTotal = price * item.quantity;
+    total += itemTotal;
+    const row = document.createElement("tr");
+    row.innerHTML = `
+      <td>${item.name}</td>
+      <td>${item.promo>0 ? `<s>${item.price.toFixed(2)} TND</s> ${item.promo.toFixed(2)} TND` : item.price.toFixed(2)+' TND'}</td>
+      <td>${item.quantity}</td>
+      <td>${itemTotal.toFixed(2)} TND</td>
+    `;
+    checkoutTable.appendChild(row);
+  });
+  checkoutTotal.textContent = `Total : ${total.toFixed(2)} TND`;
+}
+
+// Avant envoi du formulaire → injecter panier + total dans inputs cachés
+checkoutForm.addEventListener("submit", function(){
+  document.getElementById("cart-input").value = JSON.stringify(cart);
+  const total = cart.reduce((sum,item) => {
+    const price = item.promo && item.promo>0 ? item.promo : item.price;
+    return sum + price*item.quantity;
+  }, 0);
+  document.getElementById("total-input").value = total.toFixed(2) + " TND";
+
+  // vider le panier côté client après validation
+  localStorage.setItem("cart", JSON.stringify([]));
+});
+
+// Afficher panier au chargement
+displayCheckout();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ajouter un produit</title>
+<link rel="stylesheet" href="style.css">
+<style>
+body { font-family: Arial, sans-serif; background: #f5f5f5; display: flex; justify-content: center; align-items: center; height: 100vh; }
+.container { background: white; padding: 2rem; border-radius: 0.5rem; box-shadow: 0 2px 8px rgba(0,0,0,0.2); width: 100%; max-width: 400px; }
+h2 { text-align: center; margin-bottom: 1.5rem; }
+input { width: 100%; padding: 0.6rem; margin: 0.5rem 0; border-radius: 0.3rem; border: 1px solid #ccc; }
+button { width: 100%; padding: 0.6rem; margin-top: 1rem; border: none; border-radius: 0.3rem; background: #7B68EE; color: white; font-weight: bold; cursor: pointer; }
+button:hover { background: #5A4DB2; }
+.error { color: red; font-size: 0.9rem; margin-top: 0.5rem; }
+.success { color: green; font-size: 0.9rem; margin-top: 0.5rem; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h2>Ajouter un produit</h2>
+  <form id="product-form">
+    <input type="text" id="name" placeholder="Nom du produit" required>
+    <input type="number" id="price" placeholder="Prix (TND)" min="0" step="0.01" required>
+    <input type="text" id="image" placeholder="URL de l'image" required>
+    <button type="submit">Ajouter</button>
+    <div id="message"></div>
+  </form>
+</div>
+
+<script>
+const form = document.getElementById("product-form");
+const messageDiv = document.getElementById("message");
+
+form.addEventListener("submit", function(e){
+  e.preventDefault();
+
+  const name = form.querySelector("#name").value.trim();
+  const price = parseFloat(form.querySelector("#price").value);
+  const image = form.querySelector("#image").value.trim();
+
+  if(!name || !image || isNaN(price) || price <= 0){
+    messageDiv.textContent = "Veuillez remplir correctement tous les champs.";
+    messageDiv.className = "error";
+    return;
+  }
+
+  const products = JSON.parse(localStorage.getItem("products") || "[]");
+
+  // Vérifier doublon par nom
+  if(products.some(p => p.name.toLowerCase() === name.toLowerCase())){
+    messageDiv.textContent = "Un produit avec ce nom existe déjà.";
+    messageDiv.className = "error";
+    return;
+  }
+
+  const newProduct = {id: Date.now(), name, price, image};
+  products.push(newProduct);
+  localStorage.setItem("products", JSON.stringify(products));
+
+  messageDiv.textContent = "Produit ajouté avec succès !";
+  messageDiv.className = "success";
+  form.reset();
+
+  // Optionnel : mettre à jour l'affichage si intégré sur index.html
+  if(typeof displayProducts === "function") displayProducts();
+});
+</script>
+</body>
+</html>

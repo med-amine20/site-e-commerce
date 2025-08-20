@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contact - Zieneb</title>
+<style>
+/* Reset simple */
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background:#FFF8F5;
+  color:#333;
+}
+
+/* Navbar */
+header {
+  background: linear-gradient(90deg, #FF4B4B, #FF6B6B);
+  color:white;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:1rem 2rem;
+  flex-wrap:wrap;
+  box-shadow:0 4px 12px rgba(0,0,0,0.2);
+  border-radius:0 0 12px 12px;
+}
+
+header h1 { font-size:1.8rem; font-weight:bold; }
+.nav-links { list-style:none; display:flex; gap:1.5rem; flex-wrap:wrap; }
+.nav-links a {
+  color:white; text-decoration:none; font-weight:600;
+  padding:0.4rem 0.8rem; border-radius:0.4rem;
+  transition: all 0.3s ease;
+}
+.nav-links a:hover { background:#28A745; transform:scale(1.05); }
+
+/* Container */
+.container {
+  max-width:700px;
+  margin:2rem auto;
+  padding:2rem;
+  background:white;
+  border-radius:1rem;
+  box-shadow:0 6px 20px rgba(0,0,0,0.15);
+}
+
+/* Titres */
+h2, h3 { text-align:center; color:#FF4B4B; margin-bottom:1rem; }
+
+/* Formulaire */
+form { display:flex; flex-direction:column; gap:0.8rem; }
+input, textarea {
+  width:100%; padding:0.7rem; border-radius:0.5rem;
+  border:1px solid #ccc; font-size:1rem;
+}
+button {
+  padding:0.7rem 1.2rem; border:none; border-radius:0.5rem;
+  background:#28A745; color:white; font-weight:bold;
+  cursor:pointer; transition:all 0.3s ease;
+}
+button:hover { background:#218838; transform:scale(1.05); }
+
+/* Info contact */
+.contact-info {
+  margin-top:2rem; text-align:center;
+  color:#555; font-size:1rem; line-height:1.6;
+}
+
+/* Responsive */
+@media(max-width:768px){ .container { margin:1rem; padding:1rem; } }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Zieneb</h1>
+  <ul class="nav-links">
+    <li><a href="index.html">Accueil</a></li>
+    <li><a href="cart.html">Panier</a></li>
+    <li><a href="contact.html">Contact</a></li>
+  </ul>
+</header>
+
+<div class="container">
+  <h2>Contactez-nous</h2>
+  <p style="text-align:center; color:#555; margin-bottom:1.5rem;">
+    Remplissez le formulaire ci-dessous pour nous envoyer un message. Nous vous répondrons rapidement.
+  </p>
+
+  <form id="contact-form">
+    <input type="text" id="name" placeholder="Votre nom" required>
+    <input type="email" id="email" placeholder="Votre email" required>
+    <textarea id="message" placeholder="Votre message" rows="5" required></textarea>
+    <button type="submit">Envoyer le message</button>
+  </form>
+
+  <div class="contact-info">
+    <p>📍 Adresse : Ariana, Tunisie</p>
+    <p>📞 Téléphone : +216 00 000 000</p>
+    <p>✉️ Email : zieneb@gmail.com</p>
+  </div>
+</div>
+
+<!-- EmailJS SDK -->
+<script src="https://cdn.emailjs.com/sdk/3.2.0/email.min.js"></script>
+<script>
+  emailjs.init("YOUR_USER_ID"); // Remplace par ton User ID EmailJS
+
+  const contactForm = document.getElementById("contact-form");
+  contactForm.addEventListener("submit", function(e){
+    e.preventDefault();
+
+    const name = document.getElementById("name").value.trim();
+    const email = document.getElementById("email").value.trim();
+    const message = document.getElementById("message").value.trim();
+
+    if(!name || !email || !message){
+      alert("Veuillez remplir tous les champs !");
+      return;
+    }
+
+    emailjs.send('YOUR_SERVICE_ID','YOUR_TEMPLATE_ID',{
+      client_name: name,
+      client_email: email,
+      message: message
+    })
+    .then(response=>{
+      console.log("Email envoyé !", response.status, response.text);
+      alert("Merci ! Votre message a été envoyé.");
+      contactForm.reset();
+    }, error=>{
+      console.error("Erreur EmailJS", error);
+      alert("Erreur lors de l'envoi du message.");
+    });
+  });
+</script>
+
+</body>
+</html>
